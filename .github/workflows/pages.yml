@@ -23,13 +23,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release }}
         run: |
-          mkdir -p "$RUNNER_TEMP/skilldriver-download" "$RUNNER_TEMP/skilldriver-site"
+          [[ "$RELEASE_TAG" =~ ^preview-[0-9a-f]{7,40}$ ]]
+          site="$RUNNER_TEMP/skilldriver-site"
+          build="$site/$RELEASE_TAG"
+          mkdir -p "$RUNNER_TEMP/skilldriver-download" "$build"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern 'SkillDriverWeb-*.zip' --dir "$RUNNER_TEMP/skilldriver-download"
-          unzip -q "$RUNNER_TEMP"/skilldriver-download/SkillDriverWeb-*.zip -d "$RUNNER_TEMP/skilldriver-site"
-          test -s "$RUNNER_TEMP/skilldriver-site/index.html"
-          test -s "$RUNNER_TEMP/skilldriver-site/index.wasm"
-          test -s "$RUNNER_TEMP/skilldriver-site/index.pck"
+          unzip -q "$RUNNER_TEMP"/skilldriver-download/SkillDriverWeb-*.zip -d "$build"
+          test -s "$build/index.html"
+          test -s "$build/index.wasm"
+          test -s "$build/index.pck"
+          cat > "$site/index.html" <<EOF
+          <!doctype html>
+          <html lang="es">
+          <meta charset="utf-8">
+          <meta http-equiv="refresh" content="0;url=./$RELEASE_TAG/">
+          <title>SkillDriverWeb</title>
+          <a href="./$RELEASE_TAG/">Abrir SkillDriverWeb</a>
+          </html>
+          EOF
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
