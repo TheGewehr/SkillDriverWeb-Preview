@@ -1,0 +1,52 @@
+name: Publish SkillDriverWeb preview
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release tag to deploy
+        required: true
+        type: string
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Download browser build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/skilldriver-download" "$RUNNER_TEMP/skilldriver-site"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'SkillDriverWeb-*.zip' --dir "$RUNNER_TEMP/skilldriver-download"
+          unzip -q "$RUNNER_TEMP"/skilldriver-download/SkillDriverWeb-*.zip -d "$RUNNER_TEMP/skilldriver-site"
+          test -s "$RUNNER_TEMP/skilldriver-site/index.html"
+          test -s "$RUNNER_TEMP/skilldriver-site/index.wasm"
+          test -s "$RUNNER_TEMP/skilldriver-site/index.pck"
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/skilldriver-site
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
