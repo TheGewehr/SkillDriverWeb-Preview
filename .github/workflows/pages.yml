@@ -1,8 +1,6 @@
 name: Publish SkillDriverWeb preview
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       release:
@@ -23,7 +21,7 @@ jobs:
       - name: Download browser build
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release }}
+          RELEASE_TAG: ${{ inputs.release }}
         run: |
           mkdir -p "$RUNNER_TEMP/skilldriver-download" "$RUNNER_TEMP/skilldriver-site"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
